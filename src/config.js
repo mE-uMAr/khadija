@@ -18,3 +18,15 @@ export function birthday(now = new Date()) {
   const age = sleeps <= 60 ? turning : turning - 1
   return { sleeps, age }
 }
+
+// Seven tiny wishes hiding in the balloons. Keep them to two or three words.
+export const wishes = ['soft mornings', 'loud laughs', 'free dessert', 'good hair days', 'green lights', 'extra fries', 'long naps']
+
+// The letter. One string per paragraph.
+export const letter = (age) => [
+  'Dear Khadija,',
+  `Happy birthday! ${age} already looks good on you.`,
+  'I hope this year is kind to you. I hope it brings good news, big adventures and the sort of laughing that hurts your stomach.',
+  'Thank you for being you. The world is a warmer place with you in it.',
+  'Now go and eat too much cake.',
+]
