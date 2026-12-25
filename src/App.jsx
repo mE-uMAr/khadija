@@ -5,7 +5,6 @@ import Planet from './scenes/Planet.jsx'
 import Cake from './scenes/Cake.jsx'
 import Balloons from './scenes/Balloons.jsx'
 import Letter from './scenes/Letter.jsx'
-import Stars from './scenes/Stars.jsx'
 import Reveal from './Reveal.jsx'
 import Garden from './scenes/Garden.jsx'
 import Confetti from './Confetti.jsx'
@@ -27,14 +26,11 @@ export default function App() {
       <main>
         <Hero />
         <Planet />
-        <Reveal shape="circle">
+        <Reveal>
           <Balloons />
           <Cake />
         </Reveal>
-        <Reveal shape="star">
-          <Letter />
-          <Stars />
-        </Reveal>
+        <Letter />
         <Garden />
       </main>
       <Confetti />

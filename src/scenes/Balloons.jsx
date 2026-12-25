@@ -1,61 +1,50 @@
-import { useRef, useState } from 'react'
-import { motion } from 'motion/react'
-import Goat from '../Goat.jsx'
-import { confetti } from '../Confetti.jsx'
-import { wishes } from '../config.js'
-import { pop, bleat } from '../sound.js'
+import { useRef } from 'react'
+import { motion, useInView } from 'motion/react'
+import { balloonLines } from '../config.js'
 
-const COLORS = ['#F0442C', '#FFC634', '#FF9DBF', '#2FA566', '#FFF7E8', '#FF8A2B', '#8CCBF2', '#F0442C']
-const GOAT = 7 // last, so nothing floats in front: this balloon is carrying someone
-const items = [...wishes.slice(0, GOAT), null, ...wishes.slice(GOAT, 7)]
+const COLORS = ['#F0442C', '#FFC634', '#FF9DBF', '#FFF7E8', '#8CCBF2', '#2FA566']
+const KNOT = { x: 340, y: 700 }
+// a sunflower spiral packs them evenly; lower balloons are painted last, in front
+const BUNCH = Array.from({ length: 21 }, (_, i) => {
+  const r = Math.sqrt((i + 0.4) / 21), a = i * 2.4
+  return { i, x: KNOT.x + Math.cos(a) * r * 262, y: 268 + Math.sin(a) * r * 200 }
+}).sort((a, b) => a.y - b.y)
 
-const Balloon = ({ c }) => (
-  <svg viewBox="0 0 100 190" aria-hidden="true">
-    <path d="M50 122c-14 20 14 36 0 66" fill="none" stroke="#FFF7E8" strokeWidth="3" strokeLinecap="round" />
-    <path d="M42 126l8-14 8 14z" fill={c} />
-    <path d="M50 4c28 0 44 22 44 50 0 32-26 64-44 64S6 86 6 54C6 26 22 4 50 4z" fill={c} />
-    <path d="M24 48c1-14 8-23 18-26" fill="none" stroke="#fff" strokeOpacity=".75" strokeWidth="7" strokeLinecap="round" />
+const Bunch = ({ className, shift, delay }) => (
+  <svg className={`bunch ${className}`} viewBox="0 0 680 800" aria-hidden="true">
+    {BUNCH.map(({ i, x, y }, k) => (
+      <g key={i} className="rise" style={{ transitionDelay: `${delay + k * 0.055}s` }}>
+        <g className="sway" style={{ animationDelay: `${-i * 0.7}s`, animationDuration: `${3.4 + (i % 5) * 0.45}s` }}>
+          <path d={`M${x} ${y + 76}Q${KNOT.x + (x - KNOT.x) * 0.3} 540 ${KNOT.x} ${KNOT.y}`} fill="none" stroke="#FFF7E8" strokeOpacity=".7" strokeWidth="2.500" />
+          <g transform={`translate(${x} ${y}) rotate(${(x - KNOT.x) * 0.06})`}>
+            <path d="M-8 82l8-14 8 14z" fill={COLORS[(i + shift) % 6]} />
+            <path d="M0-74c36 0 58 28 58 62 0 42-32 86-58 86s-58-44-58-86c0-34 22-62 58-62z" fill={COLORS[(i + shift) % 6]} />
+            <path d="M-36-18c1-18 10-30 23-34" fill="none" stroke="#fff" strokeOpacity=".7" strokeWidth="8" strokeLinecap="round" />
+          </g>
+        </g>
+      </g>
+    ))}
+    <g fill="#F0442C">
+      <path d="M340 700c-30-34-74-34-76-8s44 30 76 8c30-34 74-34 76-8s-44 30-76 8z" />
+      <path d="M336 702l-34 78 20-8 10 18 14-86zM344 702l34 78-20-8-10 18-14-86z" />
+      <circle cx="340" cy="702" r="13" fill="#B92E1A" />
+    </g>
   </svg>
 )
 
 export default function Balloons() {
-  const root = useRef(null)
-  const [gone, setGone] = useState({})
-  const count = Object.keys(gone).length
-
-  const burst = (e, i) => {
-    const r = e.currentTarget.getBoundingClientRect()
-    confetti(r.left + r.width / 2, r.top + r.height * 0.32, 26)
-    pop(i)
-    let fall = 0
-    if (i === GOAT) {
-      const g = e.currentTarget.parentNode.querySelector('.passenger').getBoundingClientRect()
-      fall = root.current.getBoundingClientRect().bottom - g.bottom - 6
-      setTimeout(bleat, 120)
-    }
-    setGone((s) => ({ ...s, [i]: { fall } }))
-  }
-
+  const ref = useRef(null)
+  const up = useInView(ref, { once: true, amount: 0.45 })
   return (
-    <section className="balloons" ref={root}>
-      <h2>{count === 0 ? 'pop them' : count < items.length ? `${items.length - count} left` : 'all yours'}</h2>
-      <motion.div className="sky" initial="down" whileInView="up" viewport={{ once: true, amount: 0.3 }}>
-        {items.map((w, i) => (
-          <motion.div key={i} className="slot" variants={{ down: { y: '100svh' }, up: { y: 0 } }}
-            transition={{ type: 'spring', stiffness: 45, damping: 11, delay: i * 0.09 }}>
-            <div className="float" style={{ animationDelay: `${-i * 0.83}s`, animationPlayState: gone[i] ? 'paused' : 'running' }}>
-              {!gone[i] && (
-                <motion.button className="balloon" whileHover={{ scale: 1.08, rotate: i % 2 ? 5 : -5 }} whileTap={{ scale: 1.2 }} onClick={(e) => burst(e, i)} aria-label={`Pop balloon ${i + 1}`}>
-                  <Balloon c={COLORS[i]} />
-                </motion.button>
-              )}
-              {i === GOAT
-                ? <motion.div className="passenger" animate={gone[i] ? { y: gone[i].fall, rotate: [0, 200, 360] } : { rotate: 0 }} transition={gone[i] ? { y: { type: 'spring', stiffness: 90, damping: 9 }, rotate: { duration: 0.6 } } : undefined}><Goat wear="shades" /></motion.div>
-                : gone[i] && <motion.p initial={{ scale: 0, rotate: -25 }} animate={{ scale: 1, rotate: i % 2 ? 4 : -5 }} transition={{ type: 'spring', stiffness: 380, damping: 11 }} style={{ color: COLORS[i] === '#2FA566' ? '#8CF0B8' : COLORS[i] === '#F0442C' ? '#FFB3A6' : COLORS[i] }}>{w}</motion.p>}
-            </div>
-          </motion.div>
+    <section className={`balloons ${up ? 'up' : ''}`} ref={ref}>
+      <div className="lines">
+        {balloonLines.map((line, i) => (
+          <motion.p key={i} initial={{ opacity: 0, y: 26 }} animate={up ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.9, ease: 'easeOut', delay: 0.5 + i * 0.9 }}>{line}</motion.p>
         ))}
-      </motion.div>
+      </div>
+      <Bunch className="side left" shift={2} delay={0.35} />
+      <Bunch className="side right" shift={4} delay={0.5} />
+      <Bunch className="mid" shift={0} delay={0} />
     </section>
   )
 }
